@@ -30,10 +30,10 @@ secure_messaging/
 
 ## How to run
 
-From inside the `secure_messaging/` folder:
+To run the secure messaging protocol simulation, execute the following in a Python terminal (VS Code):
 
 ```bash
-python3 demo.py
+python demo.py
 ```
 
 This single script:
@@ -42,8 +42,7 @@ This single script:
 3. Verifies signatures, computes the shared DH secret, and derives two
    directional AES-256-GCM session keys via HKDF-SHA256.
 4. Sends a normal message to confirm the baseline works.
-5. Runs the three required attack tests (ciphertext tamper, header tamper,
-   replay), printing ACCEPTED/REJECTED for each.
+5. Runs all 7 required attack tests (Reading messages sent between Alice and Bob, Modification of messages, Deletion of messages, Replay old messages, Injection of old messages, Replace public key-exchange values, Attempt of man-in-the-middle attack), printing ACCEPTED/REJECTED for each.
 6. Prints an explanation of a man-in-the-middle attack against
    unauthenticated Diffie-Hellman, and how the signed handshake prevents it.
 
