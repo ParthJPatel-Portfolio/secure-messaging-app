@@ -1,8 +1,7 @@
 # Authenticated Secure Messaging Application
 
 A proof-of-concept secure messaging protocol between two simulated users,
-Alice and Bob, demonstrating authenticated key exchange, encrypted/
-authenticated messaging, and replay protection over a simulated insecure
+Alice and Bob, demonstrating authenticated key exchange, encrypted/authenticated messaging, and simulations of different types of attacks over a simulated insecure
 channel.
 
 ## Requirements
@@ -46,19 +45,13 @@ This single script:
 6. Prints an explanation of a man-in-the-middle attack against
    unauthenticated Diffie-Hellman, and how the signed handshake prevents it.
 
-Capture the terminal output (or screenshot it) for the "Attack
-Demonstrations" section of the report -- the printed output already covers
-all four required tests.
+The terminal will display the output for the secure messaging protocol steps as well as for the different attack test simulations that occur in the simulated insecure communication channel between Alice and Bob.
 
 ## Notes on design
-
 - No cryptographic primitive is implemented from scratch; all primitives
   come from the `cryptography` library (Ed25519, X25519, HKDF-SHA256,
-  AES-256-GCM).
+  AES-256-GCM)
 - The "network" is fully simulated in-process (no real sockets) per the
   assignment's scope -- `network.py` just logs and passes packets between
-  function calls, with `Attacker` helper methods to tamper/replay them.
-- Ephemeral private keys are discarded immediately after the shared secret
-  is computed (see `Party.complete_handshake`), which is what gives basic
-  forward secrecy: compromising a long-term signing key later cannot be
-  used to recompute past session keys.
+  function calls, with `Attacker` helper methods to tamper/replay them
+
