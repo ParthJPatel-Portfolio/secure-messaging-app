@@ -40,7 +40,7 @@ This single script:
 2. Generates ephemeral X25519 keys and performs a signed handshake.
 3. Verifies signatures, computes the shared DH secret, and derives two
    directional AES-256-GCM session keys via HKDF-SHA256.
-4. Sends a normal message to confirm the baseline works.
+4. Sends a normal message that undergoes encryption and then goes through decryption once the receiver gets the message.
 5. Runs all 7 required attack tests (Reading messages sent between Alice and Bob, Modification of messages, Deletion of messages, Replay old messages, Injection of old messages, Replace public key-exchange values, Attempt of man-in-the-middle attack), printing ACCEPTED/REJECTED for each.
 6. Prints an explanation of a man-in-the-middle attack against
    unauthenticated Diffie-Hellman, and how the signed handshake prevents it.
