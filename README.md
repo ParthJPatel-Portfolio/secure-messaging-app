@@ -1,8 +1,12 @@
-# Authenticated Secure Messaging Application
+# Authenticated Secure Messaging Application Architecture
 
 A proof-of-concept secure messaging protocol between two simulated users,
 Alice and Bob, demonstrating authenticated key exchange, encrypted/authenticated messaging, and simulations of different types of attacks over a simulated insecure
 channel.
+
+Designed and implemented a secure communication architecture using industry-standard cryptographic techniques. Integrated symmetric and asymmetric encryption, cryptographic hashing, and digital signatures to protect data confidentiality, verify integrity, and authenticate communicating parties.
+
+Throughout the project, evaluated and selected appropriate cryptographic primitives for different security requirements, analyzed secure communication protocols, implemented secure key management practices, and assessed potential vulnerabilities to identify and mitigate common cryptographic weaknesses. This project strengthened my understanding of secure protocol design and the practical application of cryptography in protecting digital communications.
 
 ## Requirements
 
