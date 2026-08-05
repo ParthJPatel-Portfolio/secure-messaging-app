@@ -12,7 +12,7 @@ demonstrates every capability listed in the assignment's Threat Model:
   6. Replace key-exchange values -> substitution test
   7. Man-in-the-middle attempt   -> full MITM handshake test
 
-Run with:  python3 demo.py
+Run with:  python demo.py
 """
 
 from party import Party
