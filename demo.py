@@ -13,8 +13,6 @@ demonstrates every capability listed in the assignment's Threat Model:
   7. Man-in-the-middle attempt   -> full MITM handshake test
 
 Run with:  python3 demo.py
-Capture this output (or screenshot your terminal) for the report's
-"Attack Demonstrations" section.
 """
 
 from party import Party
@@ -80,8 +78,8 @@ def main():
     print("Attacker captures the packet and can see every field:")
     print(f"  sender:          {seen['sender']}")
     print(f"  seq:             {seen['seq']}")
-    print(f"  nonce (b64):     {seen['nonce_b64']}")
-    print(f"  ciphertext (b64):{seen['ciphertext_b64']}")
+    print(f"  nonce:     {seen['nonce_b64']}")
+    print(f"  ciphertext:{seen['ciphertext_b64']}")
     print("NOTE: the attacker sees metadata and ciphertext, but the plaintext")
     print("'The launch code is 4471.' is nowhere in what they captured --")
     print("Confidentiality holds even though the attacker controls the channel.")
@@ -94,7 +92,12 @@ def main():
     pkt2 = alice.encrypt_message(b"Send me the account password.")
     on_wire2 = network.send(pkt2)
     tampered = Attacker.flip_ciphertext_byte(on_wire2)
-    print(f"Alice sent seq={pkt2['seq']}. Attacker flips one ciphertext byte in transit.")
+    print(f"Original packet sent by Alice:")
+    print(f"  {on_wire2}")
+    print(f"Packet after attacker tampering (ciphertext byte flipped):")
+    print(f"  {tampered}")
+    print(f"Diff -> ciphertext BEFORE: {on_wire2['ciphertext']}")
+    print(f"        ciphertext AFTER:  {tampered['ciphertext']}")
     try:
         bob.decrypt_message(tampered)
         print("RESULT: ACCEPTED  <-- THIS WOULD BE A BUG")
@@ -105,8 +108,13 @@ def main():
     pkt3 = alice.encrypt_message(b"Transfer $10 to Bob.")
     on_wire3 = network.send(pkt3)
     forged = Attacker.tamper_header(on_wire3, new_seq=9999)
-    print(f"Alice sent seq={pkt3['seq']}. Attacker rewrites the header seq to 9999")
-    print("(ciphertext itself untouched).")
+    print(f"Original packet sent by Alice:")
+    print(f"  {on_wire3}")
+    print(f"Packet after attacker tampering (seq field rewritten):")
+    print(f"  {forged}")
+    print(f"Diff -> seq BEFORE: {on_wire3['seq']}   seq AFTER: {forged['seq']}")
+    print("Note: ciphertext bytes are IDENTICAL in both packets -- only the")
+    print("header field changed, yet decryption still fails (see below).")
     try:
         bob.decrypt_message(forged)
         print("RESULT: ACCEPTED  <-- THIS WOULD BE A BUG")
@@ -124,7 +132,7 @@ def main():
     result = Attacker.drop(on_wire_drop)
     print(f"Attacker deletes the packet. Delivered to Bob: {result}")
     print("RESULT: Bob never receives this message -- no crypto check can prevent")
-    print("deletion outright; this is a known limitation (see report, Section 5).")
+    print("deletion outright.")
     print("A gap between sequence numbers on the NEXT accepted message is the")
     print("only indirect evidence Bob would have that something went missing.")
 
@@ -134,11 +142,14 @@ def main():
     banner("ATTACK TEST 4: Replay attack (resend a previously valid message)")
     pkt4 = alice.encrypt_message(b"Confirmed, sending payment now.")
     delivered4 = network.send(pkt4)
+    print(f"Packet Alice sends (seq={pkt4['seq']}):")
+    print(f"  {delivered4}")
     plaintext4 = bob.decrypt_message(delivered4)
-    print(f"Alice sent seq={pkt4['seq']}. Bob accepts it the first time.")
-    print(f"First delivery -> ACCEPTED. Bob reads: {plaintext4.decode()!r}")
+    print(f"First delivery -> ACCEPTED. Bob decrypts plaintext: {plaintext4.decode()!r}")
     replayed = Attacker.replay(delivered4)
-    print("Attacker (who recorded a copy of the wire packet) resends it verbatim.")
+    print(f"Attacker captured an EXACT copy of that packet and resends it, byte-for-byte:")
+    print(f"  {replayed}")
+    print(f"(Identical to original packet: {replayed == delivered4})")
     try:
         bob.decrypt_message(replayed)
         print("RESULT: ACCEPTED  <-- THIS WOULD BE A BUG")
@@ -186,22 +197,42 @@ def main():
     print("Bob-to-Alice, so she can decrypt/re-encrypt everything that passes")
     print("through her in both directions.\n")
 
+    # Mallory forges two SEPARATE handshake messages -- one where she claims
+    # to be "alice" (to send toward Bob), and one where she claims to be
+    # "bob" (to send toward Alice). Each call generates a real, valid X25519
+    # ephemeral keypair, but signs it with garbage bytes instead of a real
+    # signature, since Mallory doesn't have Alice's or Bob's private key.
+    # The trailing `_` discards the returned attacker private key, which
+    # isn't needed for this test.
     mallory_to_bob_name, mallory_to_bob_pub, mallory_to_bob_sig, _ = \
         Attacker.substitute_ephemeral_key("alice")
     mallory_to_alice_name, mallory_to_alice_pub, mallory_to_alice_sig, _ = \
         Attacker.substitute_ephemeral_key("bob")
-
+    
+    # Set up a FRESH copy of Bob to receive Mallory's forged "Alice" message.
+    # A new Party is used (rather than reusing the real `bob` from earlier
+    # in the script) so this test doesn't disturb the legitimate session
+    # keys/state that later parts of the script might still rely on.
     bob_side = Party("bob")
     bob_side.trust_peer_identity("alice", alice.id_pub)
     bob_side.generate_ephemeral()
 
+    # Same idea, but a fresh copy of Alice to receive Mallory's forged "Bob"
+    # message -- simulating the OTHER half of the two-sided MITM attempt.
     alice_side = Party("alice")
     alice_side.trust_peer_identity("bob", bob.id_pub)
     alice_side.generate_ephemeral()
 
+    # Track whether each side of the attack was actually blocked, so the
+    # final summary message only prints if BOTH halves failed as expected.
     mitm_blocked_on_bob_side = False
     mitm_blocked_on_alice_side = False
 
+    # Attempt 1: Mallory, pretending to be Alice, tries to complete a
+    # handshake with Bob using her forged (unsigned) ephemeral key.
+    # complete_handshake() should reject this at the signature verification
+    # step, since Mallory can't produce a signature Bob's stored copy of
+    # Alice's real public key will accept.
     try:
         bob_side.complete_handshake(mallory_to_bob_name, mallory_to_bob_pub, mallory_to_bob_sig)
         print("Bob's side: HANDSHAKE ACCEPTED  <-- THIS WOULD BE A BUG")
@@ -209,6 +240,8 @@ def main():
         print(f"Bob's side:   REJECTED (expected) -> {e}")
         mitm_blocked_on_bob_side = True
 
+    # Attempt 2: the mirror image -- Mallory, pretending to be Bob, tries
+    # the same thing against Alice's side.
     try:
         alice_side.complete_handshake(mallory_to_alice_name, mallory_to_alice_pub, mallory_to_alice_sig)
         print("Alice's side: HANDSHAKE ACCEPTED  <-- THIS WOULD BE A BUG")
@@ -216,11 +249,20 @@ def main():
         print(f"Alice's side: REJECTED (expected) -> {e}")
         mitm_blocked_on_alice_side = True
 
+    # Only declare full success if BOTH halves of the MITM attempt were
+    # independently blocked -- a real MITM only needs to succeed on ONE
+    # side to compromise the conversation, so both must fail for the
+    # protocol to be considered safe here.
     if mitm_blocked_on_bob_side and mitm_blocked_on_alice_side:
         print("\nRESULT: MITM ATTEMPT FULLY BLOCKED on both sides -- Mallory cannot")
         print("forge a valid signature over her substituted ephemeral keys because")
         print("she does not possess Alice's or Bob's long-term private key.")
 
+    # Closing explanation block: not a test, just a printed write-up
+    # explaining WHY this attack would have worked without signatures, and
+    # WHY signing the ephemeral keys is what specifically prevents it. This
+    # satisfies the assignment's requirement for a written MITM explanation,
+    # independent of the coded demonstration above.
     banner("MITM EXPLANATION SUMMARY: why unauthenticated DH would have failed here")
     print(
         "If ephemeral X25519 public keys were exchanged WITHOUT signatures (i.e.\n"

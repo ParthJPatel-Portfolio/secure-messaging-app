@@ -151,7 +151,11 @@ class Attacker:
         from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey
         from cryptography.hazmat.primitives import serialization
 
+        # Generate a new ephemeral (temporary) X25519 private key for the attacker
         attacker_eph_priv = X25519PrivateKey.generate()
+        
+        # Derive the corresponding public key from the private key
+        # The public key can be shared openly; private key must stay secret 
         attacker_eph_pub = attacker_eph_priv.public_key()
         pub_bytes = attacker_eph_pub.public_bytes(
             encoding=serialization.Encoding.Raw,
