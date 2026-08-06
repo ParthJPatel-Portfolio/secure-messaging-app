@@ -55,7 +55,6 @@ The terminal will display the output for the secure messaging protocol steps as 
 - No cryptographic primitive is implemented from scratch; all primitives
   come from the `cryptography` library (Ed25519, X25519, HKDF-SHA256,
   AES-256-GCM)
-- The "network" is fully simulated in-process (no real sockets) per the
-  assignment's scope -- `network.py` just logs and passes packets between
+- The "network" is fully simulated in-process (no real sockets) -- `network.py` just logs and passes packets between
   function calls, with `Attacker` helper methods to tamper/replay them
 
